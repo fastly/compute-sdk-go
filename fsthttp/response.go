@@ -78,6 +78,16 @@ func (resp *Response) RemoteAddr() (net.Addr, error) {
 	return &addr, nil
 }
 
+// ReasonPhrase returns the HTTP reason phrase of the response, or "" if none.
+// It may not be valid UTF-8 (RFC 9112 section 4 allows obs-text).
+func (resp *Response) ReasonPhrase() (string, error) {
+	phrase, err := resp.abi.resp.GetReasonPhrase()
+	if err != nil {
+		return "", fmt.Errorf("get reason phrase: %w", err)
+	}
+	return string(phrase), nil
+}
+
 var ErrTrailersNotReady = errors.New("trailers not available")
 
 // Trailers returns the trailers associated with the response.  Can only be called after the response Body returns EOF.
