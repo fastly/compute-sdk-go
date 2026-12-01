@@ -1,3 +1,7 @@
+## Unreleased
+
+- fsthttp: add Response.ReasonPhrase and CandidateResponse.ReasonPhrase to expose the HTTP reason phrase
+
 ## 1.11.0 (2026-10-06)
 
 - fsthttp: fix BeforeSend receiving the original request's headers instead of the suggested backend request's (#305)

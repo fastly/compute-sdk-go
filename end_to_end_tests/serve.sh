@@ -12,6 +12,9 @@
 # this flag will be passed to the `fastly` server, but not to the executed
 # binary.
 #
+# If the current directory has a backend/ package, it is built for the host
+# and started on backend_addr before the server.
+#
 
 set -e
 set -u
@@ -19,6 +22,9 @@ set -m
 
 # Globals that coordinate across functions.
 addr="127.0.0.1:23456"
+backend_addr="127.0.0.1:23457"
+backend_dir=""
+backend_pid=""
 debug=false
 fastly_pid=""
 prefix="$(basename "$0")"
@@ -54,6 +60,14 @@ cleanup() {
   fi
 
   wait_for_server "${addr}" stop
+
+  if [[ -n "${backend_pid}" ]] && ps -p "${backend_pid}" > /dev/null; then
+    kill "${backend_pid}"
+    wait_for_server "${backend_addr}" stop
+  fi
+  if [[ -n "${backend_dir}" ]]; then
+    rm -rf "${backend_dir}"
+  fi
 }
 trap cleanup EXIT
 
@@ -149,6 +163,15 @@ main() {
         ;;
     esac
   done
+
+  if [[ -d backend ]]; then
+    backend_dir="$(mktemp -d)"
+    log "building backend"
+    env -u GOOS -u GOARCH go build -o "${backend_dir}/backend" ./backend
+    "${backend_dir}/backend" --addr "${backend_addr}" >&2 &
+    backend_pid=$!
+    wait_for_server "${backend_addr}"
+  fi
 
   local server_cmd=()
   local fastly_args=("--addr" "${addr}")

@@ -3170,6 +3170,42 @@ func (r *HTTPResponse) SetStatusCode(code int) error {
 
 // witx:
 //
+//	(@interface func (export "reason_phrase_get")
+//	    (param $h $response_handle)
+//	    (param $reason_phrase_out (@witx pointer (@witx char8)))
+//	    (param $reason_phrase_max_len (@witx usize))
+//	    (param $nwritten_out (@witx pointer (@witx usize)))
+//	    (result $err (expected (error $fastly_status)))
+//	)
+//
+//go:wasmimport fastly_http_resp reason_phrase_get
+//go:noescape
+func fastlyHTTPRespReasonPhraseGet(
+	h responseHandle,
+	buf prim.Pointer[prim.Char8],
+	bufLen prim.Usize,
+	nwrittenOut prim.Pointer[prim.Usize],
+) FastlyStatus
+
+// GetReasonPhrase returns the HTTP reason phrase of the response as raw bytes.
+// The result is empty if the response has no reason phrase.
+func (r *HTTPResponse) GetReasonPhrase() ([]byte, error) {
+	value, err := withAdaptiveBuffer(DefaultSmallBufLen, func(buf *prim.WriteBuffer) FastlyStatus {
+		return fastlyHTTPRespReasonPhraseGet(
+			r.h,
+			prim.ToPointer(buf.Char8Pointer()),
+			buf.Cap(),
+			prim.ToPointer(buf.NPointer()),
+		)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return value.AsBytes(), nil
+}
+
+// witx:
+//
 //	(@interface func (export "framing_headers_mode_set")
 //	     (param $h $response_handle)
 //	     (param $mode $framing_headers_mode)

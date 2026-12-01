@@ -460,6 +460,10 @@ func (r *HTTPResponse) SetStatusCode(code int) error {
 	return fmt.Errorf("not implemented")
 }
 
+func (r *HTTPResponse) GetReasonPhrase() ([]byte, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
 func (r *HTTPResponse) SetFramingHeadersMode(manual bool) error {
 	return fmt.Errorf("not implemented")
 }
