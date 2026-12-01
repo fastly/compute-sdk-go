@@ -104,7 +104,7 @@ To help with your adoption of `compute-sdk-go`, here are some recommended packag
 
 ### JSON Parsing
 
-TinyGo's  `reflect` support (which is needed by `encoding/json` among other things) is still new. While most use cases should work, for performance or other compatibility reasons you might need to consider a third-party JSON package if the standard library doesn't meet your needs.
+The standard library `encoding/json` works with TinyGo.  For performance or other compatibility reasons you might need to consider a third-party JSON package:
 
 * [valyala/fastjson](https://github.com/valyala/fastjson)
 * [mailru/easyjson](https://github.com/mailru/easyjson)
