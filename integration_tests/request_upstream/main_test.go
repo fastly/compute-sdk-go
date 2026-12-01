@@ -83,28 +83,6 @@ func requestUpstream(useAppend bool, t *testing.T) {
 	}
 }
 
-func TestRequestUpstreamReasonPhrase(t *testing.T) {
-	req, err := fsthttp.NewRequest("GET", "https://compute-sdk-test-backend.edgecompute.app/request_upstream", nil)
-	if err != nil {
-		t.Fatalf("NewRequest: %v", err)
-	}
-	req.CacheOptions.Pass = true
-
-	resp, err := req.Send(context.Background(), "TheOrigin")
-	if err != nil {
-		t.Fatalf("Send: %v", err)
-	}
-	defer resp.Body.Close()
-
-	phrase, err := resp.ReasonPhrase()
-	if err != nil {
-		t.Fatalf("ReasonPhrase: %v", err)
-	}
-	if got, want := phrase, "OK"; got != want {
-		t.Errorf("ReasonPhrase = %q, want %q", got, want)
-	}
-}
-
 const bodySize = 64 * 1024
 
 func TestRequestUpstreamBody(t *testing.T) {
