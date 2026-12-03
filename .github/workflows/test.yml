@@ -49,8 +49,7 @@ jobs:
     strategy:
       matrix:
         include:
-          # tinygo doesn't support 1.26 yet
-          - go-version: '1.25'
+          - go-version: '1.27'
             tinygo-version: ${{ needs.go-version.outputs.tinygo-latest-version }}
           - go-version: ${{ needs.go-version.outputs.mod-version }}
             tinygo-version: ${{ needs.go-version.outputs.tinygo-mod-version }}
