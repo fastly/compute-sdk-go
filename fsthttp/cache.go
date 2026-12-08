@@ -393,6 +393,15 @@ func (candidateResponse *CandidateResponse) Status() (int, error) {
 	return status, nil
 }
 
+// ReasonPhrase returns the HTTP reason phrase of the candidate response.
+func (candidateResponse *CandidateResponse) ReasonPhrase() (string, error) {
+	phrase, err := candidateResponse.abiResp.GetReasonPhrase()
+	if err != nil {
+		return "", fmt.Errorf("get reason phrase: %w", err)
+	}
+	return string(phrase), nil
+}
+
 // IsStale returns whether the cached response is stale.
 //
 // A cached response is stale if it has been in the cache beyond its TTL period.
