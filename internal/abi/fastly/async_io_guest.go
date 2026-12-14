@@ -33,7 +33,10 @@ func fastlyAsyncIOSelect(
 // it became ready within that time. A timeoutMs of 0 blocks until h is
 // ready.
 func HTTPCacheAwaitReady(h *HTTPCacheHandle, timeoutMs uint32) (bool, error) {
-	handle := prim.U32(h.h)
+	return awaitReady(prim.U32(h.h), timeoutMs)
+}
+
+func awaitReady(handle prim.U32, timeoutMs uint32) (bool, error) {
 	var readyIdx prim.U32
 
 	if err := fastlyAsyncIOSelect(

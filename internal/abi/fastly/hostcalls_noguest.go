@@ -300,8 +300,8 @@ func (r *HTTPRequest) SendToImageOpto(requestBody *HTTPBody, backend, query stri
 	return nil, nil, fmt.Errorf("not implemented")
 }
 
-func (r *PendingRequest) Poll() (done bool, response *HTTPResponse, responseBody *HTTPBody, err error) {
-	return false, nil, nil, fmt.Errorf("not implemented")
+func (r *PendingRequest) AwaitReady(timeoutMs uint32) (bool, error) {
+	return false, fmt.Errorf("not implemented")
 }
 
 func (r *PendingRequest) Wait() (response *HTTPResponse, responseBody *HTTPBody, err error) {

@@ -6,7 +6,6 @@ package fastly
 
 import (
 	"bytes"
-	"fmt"
 	"io"
 	"math"
 	"net"
@@ -968,54 +967,10 @@ func (r *HTTPRequest) SendAsyncStreaming(requestBody *HTTPBody, backend string) 
 	return &PendingRequest{h: pendingHandle}, nil
 }
 
-// witx:
-//
-//	(@interface func (export "pending_req_poll_v2")
-//	    (param $h $pending_request_handle)
-//	    (param $error_detail (@witx pointer $send_error_detail))
-//	    (result $err (expected
-//	            (tuple $is_done
-//	                $response_handle
-//	                $body_handle)
-//	            (error $fastly_status)))
-//	)
-//
-//go:wasmimport fastly_http_req pending_req_poll_v2
-//go:noescape
-func fastlyHTTPReqPendingReqPollV2(
-	h pendingRequestHandle,
-	errDetail prim.Pointer[SendErrorDetail],
-	isDone prim.Pointer[prim.U32],
-	resp prim.Pointer[responseHandle],
-	respBody prim.Pointer[bodyHandle],
-) FastlyStatus
-
-// Poll checks to see if the pending request is complete, returning immediately.
-// The returned response and response body are valid only if done is true and
-// err is nil.
-func (r *PendingRequest) Poll() (done bool, response *HTTPResponse, responseBody *HTTPBody, err error) {
-	var (
-		respHandle = invalidResponseHandle
-		bodyHandle = invalidBodyHandle
-		isDone     prim.U32
-		errDetail  = newSendErrorDetail()
-	)
-
-	if err := fastlyHTTPReqPendingReqPollV2(
-		r.h,
-		prim.ToPointer(&errDetail),
-		prim.ToPointer(&isDone),
-		prim.ToPointer(&respHandle),
-		prim.ToPointer(&bodyHandle),
-	).toSendError(errDetail); err != nil {
-		return false, nil, nil, err
-	}
-
-	if isDone > 0 {
-		return true, &HTTPResponse{h: respHandle}, &HTTPBody{h: bodyHandle}, nil
-	} else {
-		return false, nil, nil, nil
-	}
+// AwaitReady waits up to timeoutMs milliseconds for the request to complete.
+// A timeout leaves the request pending. A timeoutMs of 0 waits indefinitely.
+func (r *PendingRequest) AwaitReady(timeoutMs uint32) (bool, error) {
+	return awaitReady(prim.U32(r.h), timeoutMs)
 }
 
 // witx:
@@ -1040,28 +995,22 @@ func fastlyHTTPReqPendingReqWaitV2(
 // Wait blocks until the pending request is complete, returning the response and
 // response body, or an error.
 func (r *PendingRequest) Wait() (response *HTTPResponse, responseBody *HTTPBody, err error) {
-	resp, err := NewHTTPResponse()
-	if err != nil {
-		return nil, nil, fmt.Errorf("response: %w", err)
-	}
-
-	respBody, err := NewHTTPBody()
-	if err != nil {
-		return nil, nil, fmt.Errorf("response body: %w", err)
-	}
-
-	errDetail := newSendErrorDetail()
+	var (
+		respHandle = invalidResponseHandle
+		bodyHandle = invalidBodyHandle
+		errDetail  = newSendErrorDetail()
+	)
 
 	if err := fastlyHTTPReqPendingReqWaitV2(
 		r.h,
 		prim.ToPointer(&errDetail),
-		prim.ToPointer(&resp.h),
-		prim.ToPointer(&respBody.h),
+		prim.ToPointer(&respHandle),
+		prim.ToPointer(&bodyHandle),
 	).toSendError(errDetail); err != nil {
 		return nil, nil, err
 	}
 
-	return resp, respBody, nil
+	return &HTTPResponse{h: respHandle}, &HTTPBody{h: bodyHandle}, nil
 }
 
 // witx:

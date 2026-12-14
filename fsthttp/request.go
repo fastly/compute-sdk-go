@@ -12,6 +12,7 @@ import (
 	"io"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -85,21 +86,18 @@ type Request struct {
 	// FastlyMeta collects Fastly-specific metadata for incoming requests
 	fastlyMeta *FastlyMeta
 
-	// SendPollInterval determines how often the Send method will check for
-	// completed requests. While polling, the Go runtime is suspended, and all
-	// user code stops execution. A shorter interval will make Send more
-	// responsive, but provide less CPU time to user code. A longer poll
-	// interval will make Send less responsive, but provide more CPU time to
-	// user code.
+	// SendPollInterval limits how long Send waits for this request before
+	// yielding to other goroutines. The wait ends early when this request
+	// completes. On single-threaded Wasm, longer intervals reduce host calls
+	// but can delay other ready requests, streaming uploads, and cancellation.
 	//
 	// If SendPollInterval is zero, a default value of 1ms is used. The minimum
 	// value is 1ms, and the maximum value is 1s.
 	SendPollInterval time.Duration
 
-	// SendPollIntervalFn allows more fine-grained control of the send poll interval.
-	//
-	// SendPollIntervalFn must be a function which takes an iteration number i and returns
-	// the delay for the i'th polling interval.
+	// SendPollIntervalFn overrides SendPollInterval for each wait. The first
+	// wait uses i = 0, and each timeout increments i. The same bounds and
+	// early wakeup apply. Longer waits can delay other goroutines.
 	SendPollIntervalFn func(i int) time.Duration
 
 	// DecompressResponseOptions control the auto decompress response behaviour.
@@ -572,10 +570,13 @@ func newResponseFromABIPending(ctx context.Context, req *Request, backend string
 	return resp, nil
 }
 
-func pendingToABIResponse(ctx context.Context, errc chan error, abiPending *fastly.PendingRequest, pollIntervalFn func(int) time.Duration) (*fastly.HTTPResponse, *fastly.HTTPBody, error) {
-	var iter int
-	var pollInterval time.Duration
+type pendingRequest interface {
+	AwaitReady(timeoutMs uint32) (bool, error)
+	Wait() (*fastly.HTTPResponse, *fastly.HTTPBody, error)
+}
 
+func pendingToABIResponse(ctx context.Context, errc chan error, abiPending pendingRequest, pollIntervalFn func(int) time.Duration) (*fastly.HTTPResponse, *fastly.HTTPBody, error) {
+	var iter int
 	for {
 		select {
 		case <-ctx.Done():
@@ -585,19 +586,21 @@ func pendingToABIResponse(ctx context.Context, errc chan error, abiPending *fast
 			if err != nil {
 				return nil, nil, err
 			}
-
+			continue
 		default:
-			done, abiResp, abiRespBody, err := abiPending.Poll()
-			if err != nil {
-				return nil, nil, err
-			}
-			if done {
-				return abiResp, abiRespBody, nil
-			}
-			pollInterval = safePollInterval(pollIntervalFn(iter))
-			iter++
-			time.Sleep(pollInterval)
 		}
+
+		// A zero timeout would block indefinitely.
+		timeoutMs := safePollInterval(pollIntervalFn(iter)).Milliseconds()
+		ready, err := abiPending.AwaitReady(uint32(timeoutMs))
+		if err != nil {
+			return nil, nil, err
+		}
+		if ready {
+			return abiPending.Wait()
+		}
+		iter++
+		runtime.Gosched()
 	}
 }
 
