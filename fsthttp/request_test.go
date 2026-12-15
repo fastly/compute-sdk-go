@@ -56,7 +56,7 @@ func TestPendingToABIResponse(t *testing.T) {
 		err       error
 		cancel    bool
 	}
-	ready := step{interval: 2500 * time.Microsecond, timeoutMs: 2, ready: true}
+	ready := step{interval: 2500 * time.Microsecond, timeoutMs: 3, ready: true}
 	for _, tc := range []struct {
 		name    string
 		steps   []step
@@ -67,6 +67,18 @@ func TestPendingToABIResponse(t *testing.T) {
 		{name: "timeout then ready", steps: []step{
 			{interval: 0, timeoutMs: 1},
 			{interval: 2 * time.Second, timeoutMs: 1000, ready: true},
+		}},
+		{name: "interval bounds and rounding", steps: []step{
+			{interval: -time.Millisecond, timeoutMs: 1},
+			{interval: 500 * time.Microsecond, timeoutMs: 1},
+			{interval: time.Millisecond - time.Nanosecond, timeoutMs: 1},
+			{interval: time.Millisecond, timeoutMs: 1},
+			{interval: time.Millisecond + time.Nanosecond, timeoutMs: 2},
+			{interval: 1500 * time.Microsecond, timeoutMs: 2},
+			{interval: 2 * time.Millisecond, timeoutMs: 2},
+			{interval: time.Second - time.Nanosecond, timeoutMs: 1000},
+			{interval: time.Second, timeoutMs: 1000},
+			{interval: time.Second + time.Nanosecond, timeoutMs: 1000, ready: true},
 		}},
 		{name: "immediately ready", steps: []step{ready}},
 		{name: "select error", steps: []step{{timeoutMs: 1, err: selectErr}}, wantErr: selectErr},

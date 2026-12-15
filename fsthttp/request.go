@@ -590,9 +590,12 @@ func pendingToABIResponse(ctx context.Context, errc chan error, abiPending pendi
 		default:
 		}
 
-		// A zero timeout would block indefinitely.
-		timeoutMs := safePollInterval(pollIntervalFn(iter)).Milliseconds()
-		ready, err := abiPending.AwaitReady(uint32(timeoutMs))
+		// safePollInterval clamps the interval to [1ms, 1s]; rounding up to whole
+		// milliseconds preserves the 1ms minimum (and 1s maximum) so AwaitReady
+		// never receives 0, which blocks indefinitely.
+		interval := safePollInterval(pollIntervalFn(iter))
+		timeoutMs := uint32((interval + time.Millisecond - 1) / time.Millisecond)
+		ready, err := abiPending.AwaitReady(timeoutMs)
 		if err != nil {
 			return nil, nil, err
 		}
