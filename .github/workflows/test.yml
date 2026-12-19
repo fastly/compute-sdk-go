@@ -53,6 +53,9 @@ jobs:
             tinygo-version: ${{ needs.go-version.outputs.tinygo-latest-version }}
           - go-version: ${{ needs.go-version.outputs.mod-version }}
             tinygo-version: ${{ needs.go-version.outputs.tinygo-mod-version }}
+          - go-version: '1.28.0-rc.1'
+            go-wasm-arch: wasm32
+            go-only: true
 
     steps:
       - uses: actions/checkout@v5
@@ -69,16 +72,18 @@ jobs:
           fastly version
 
       - name: Tests - Go
-        run: make test-go
+        run: make test-go GO_WASM_ARCH=${{ matrix.go-wasm-arch || 'wasm' }}
 
       # Test TinyGo once Go tests have passed
 
       - uses: acifani/setup-tinygo@v2
+        if: ${{ !matrix.go-only }}
         with:
           tinygo-version: ${{ matrix.tinygo-version }}
           binaryen-version: "124"
 
       - name: Tests - TinyGo
+        if: ${{ !matrix.go-only }}
         run: make test-tinygo
 
       # Ensure code examples compile
@@ -87,4 +92,5 @@ jobs:
         run: make build-examples-go
 
       - name: Build examples TinyGo
+        if: ${{ !matrix.go-only }}
         run: make build-examples-tinygo

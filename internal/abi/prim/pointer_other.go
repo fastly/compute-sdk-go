@@ -1,4 +1,4 @@
-//go:build !wasm
+//go:build !wasm && !wasm32
 
 package prim
 
@@ -20,4 +20,8 @@ func NullChar8Pointer() Pointer[Char8] {
 
 func sliceDataPointer(b []byte) Pointer[U8] {
 	return Pointer[U8](unsafe.Pointer(unsafe.SliceData(b)))
+}
+
+func bytePointer[T any](p Pointer[T]) *byte {
+	return (*byte)(p)
 }

@@ -38,10 +38,14 @@ test-e2e: test-e2e-go test-e2e-tinygo
 defaults-go:
 	@echo GO_TEST_FLAGS=$(GO_TEST_FLAGS)
 	@echo GO_PACKAGES=$(GO_PACKAGES)
+	@echo GO_WASM_ARCH=$(GO_WASM_ARCH)
 
 # := is immediate assignment, evaluated once
 GO_TEST_FLAGS := -v
 GO_PACKAGES   := ./...
+
+# GOARCH for Go wasip1 builds: wasm, or wasm32 with Go 1.28 and later.
+GO_WASM_ARCH  ?= wasm
 
 .PHONY: defaults-tinygo
 defaults-tinygo:
@@ -105,7 +109,7 @@ test-unit-tinygo: viceroy
 test-integration-go: viceroy
 	@echo >&2
 	@echo ">> Running Go [integration] tests..." >&2
-	GOARCH=wasm GOOS=wasip1 go test -exec "$(EXEC_ARGS)" $(GOFLAGS) $(GO_PACKAGES)
+	GOARCH=$(GO_WASM_ARCH) GOOS=wasip1 go test -exec "$(EXEC_ARGS)" $(GOFLAGS) $(GO_PACKAGES)
 
 ## Run only [integration] tests using TinyGo
 .PHONY: test-integration-tinygo
@@ -119,7 +123,7 @@ test-integration-tinygo: viceroy
 test-e2e-go: viceroy
 	@echo >&2
 	@echo ">> Running Go [end-to-end] tests..." >&2
-	GOARCH=wasm GOOS=wasip1 go test -exec "serve.sh $(EXEC_ARGS)" $(GOFLAGS) $(GO_PACKAGES)
+	GOARCH=$(GO_WASM_ARCH) GOOS=wasip1 go test -exec "serve.sh $(EXEC_ARGS)" $(GOFLAGS) $(GO_PACKAGES)
 
 ## Run only [end-to-end] tests using TinyGo
 .PHONY: test-e2e-tinygo

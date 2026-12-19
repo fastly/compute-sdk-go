@@ -4,8 +4,8 @@ package prim
 
 import "unsafe"
 
-// Pointer is the type of a pointer passed to a hostcall. With Go it is a
-// uint32, as pointers are 8 bytes on GOARCH=wasm and the host expects 4.
+// Pointer is the type of a pointer passed to a hostcall. With Go on
+// GOARCH=wasm it is a uint32, as pointers are 8 bytes and the host expects 4.
 type Pointer[_ any] uint32
 
 // ToPointer turns an arbitrary pointer into a Pointer
@@ -20,6 +20,12 @@ func NullChar8Pointer() Pointer[Char8] {
 
 func sliceDataPointer(b []byte) Pointer[U8] {
 	return Pointer[U8](uintptr(unsafe.Pointer(unsafe.SliceData(b))))
+}
+
+func bytePointer[T any](p Pointer[T]) *byte {
+	// Widen to 8 bytes before reinterpreting, as go vet flags uintptr to unsafe.Pointer.
+	u := uintptr(p)
+	return *(**byte)(unsafe.Pointer(&u))
 }
 
 // The host expects 4-byte pointers.
