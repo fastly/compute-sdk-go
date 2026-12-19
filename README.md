@@ -32,6 +32,11 @@ or
     [scripts]
     build = "GOARCH=wasm GOOS=wasip1 go build -o bin/main.wasm ."
 
+With Go 1.28 and later, you can also use the 32-bit `wasm32` port, which generally produces smaller binaries than `wasm`:
+
+    [scripts]
+    build = "GOARCH=wasm32 GOOS=wasip1 go build -o bin/main.wasm ."
+
 You might need to adjust the actual build command depending on your project.
 
 ## Installation
