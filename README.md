@@ -10,22 +10,20 @@ The Fastly Developer Hub has a great [Quick Start guide for Go](https://develope
 
 Alternatively, you can take a look at the [Go Starter Kit](https://github.com/fastly/compute-starter-kit-go-default).
 
-If you're using TinyGo, you'll also want to take a look at our [TinyGo Recommended Packages](#tinygo-recommended-packages) section, as this can help with the sharp edges of the SDK, like JSON support.
-
 ## Supported Toolchains
 
 Compute builds on top of WebAssembly and the [WebAssembly System Interface](https://wasi.dev/).
 
 TinyGo supports WASI as a target, and Go does as of its 1.21 release.
 
-Each toolchain has its own tradeoffs.  Generally speaking, TinyGo produces smaller compiled artifacts and takes less RAM at runtime.  Build times are generally longer, sometimes considerably.  TinyGo does not support all of the Go standard library, and in particular support for the `reflect` package is incomplete.  This means that some third-party packages may not work with TinyGo.
+Each toolchain has its own tradeoffs.  Generally speaking, TinyGo produces smaller compiled artifacts and takes less RAM at runtime.  Build times are generally longer, sometimes considerably.  TinyGo does not support all of the Go standard library, and a few parts of the `reflect` package are still missing.  Some third-party packages may not work with TinyGo.
 
-Runtime performance is mixed, with TinyGo faster on some applications and Go faster on others.  If you have a performance-critical application, we recommend benchmarking both toolchains to see which works best for you.
+TinyGo is often faster on Compute, mostly because of its shorter startup time, but results depend on the application.  If you have a performance-critical application, we recommend benchmarking both toolchains to see which works best for you.
 
 To switch between TinyGo and Go, set the `build` command in the `[scripts]` section of your `fastly.toml` as follows:
 
     [scripts]
-    build = "tinygo build -target=wasi -o bin/main.wasm ."
+    build = "tinygo build -target=wasip1 -o bin/main.wasm ."
 
 or
 
@@ -66,7 +64,7 @@ To run your tests:
 
 This target runs tests in both Go and TinyGo, and `integration_tests` in both Go and TinyGo in Viceroy.  See additional targets in `Makefile` for running subsets of these tests.
 
-The `targets/fastly-compute-wasi{,p1}.json` files provide TinyGo targets to run Viceroy.
+The `targets/fastly-compute-wasip1.json` file provides a TinyGo target to run Viceroy.
 
 ## Logging
 
@@ -96,15 +94,9 @@ Removing support for `net/http` reduces both the memory usage and the startup la
 build = "tinygo build -target=wasip1 -tags=fsthttp_no_net_http -o bin/main.wasm ."
 ```
 
-## TinyGo Recommended Packages
+## JSON with TinyGo
 
-TinyGo is still a new project, which has yet to get a version `1.0.0`. Therefore, the project is incomplete, but in its current state can still handle a lot of tasks on Compute. However, [some languages features of Go are still missing](https://tinygo.org/docs/reference/lang-support/).
-
-To help with your adoption of `compute-sdk-go`, here are some recommended packages to help with some of the current missing language features:
-
-### JSON Parsing
-
-The standard library `encoding/json` works with TinyGo.  For performance or other compatibility reasons you might need to consider a third-party JSON package:
+The standard library `encoding/json` works with TinyGo.  For performance or other compatibility reasons you might want to consider a third-party JSON package:
 
 * [valyala/fastjson](https://github.com/valyala/fastjson)
 * [mailru/easyjson](https://github.com/mailru/easyjson)
