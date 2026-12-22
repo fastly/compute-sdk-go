@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"io"
 	"math/rand"
+	"net/http"
 	"strconv"
 	"strings"
 	"testing"
@@ -168,5 +169,64 @@ func requestUpstreamBody(t *testing.T, name string, body io.Reader, size int, ch
 	}
 	if got, want := respData.Headers["content-length"], clWant; got != want {
 		t.Errorf("Header[content-length] = %q, want %q", got, want)
+	}
+}
+
+func TestRequestUpstreamTransportBody(t *testing.T) {
+	body := strings.Repeat("A", bodySize)
+
+	testcases := []struct {
+		name    string
+		method  string
+		body    io.Reader
+		size    int
+		chunked bool
+	}{
+		{name: "transport nil", method: "GET", body: nil},
+		{name: "transport strings.Reader", method: "POST", body: strings.NewReader(body), size: bodySize},
+		{name: "transport unknown length", method: "POST", body: struct{ io.Reader }{strings.NewReader(body)}, chunked: true},
+	}
+
+	client := &http.Client{Transport: fsthttp.NewTransport("httpedge")}
+
+	for _, tc := range testcases {
+		t.Run(tc.name, func(t *testing.T) {
+			req, err := http.NewRequest(tc.method, "https://http-me.fastly.dev/anything/", tc.body)
+			if err != nil {
+				t.Fatalf("NewRequest: %v", err)
+			}
+			testHeader := tc.name + " " + strconv.Itoa(rand.Int())
+			req.Header.Set("X-Fastly-Test-Case", testHeader)
+
+			resp, err := client.Do(req)
+			if err != nil {
+				t.Fatalf("Do: %v", err)
+			}
+			defer resp.Body.Close()
+
+			var respData struct {
+				Headers map[string]string `json:"headers"`
+			}
+			if err := json.NewDecoder(resp.Body).Decode(&respData); err != nil {
+				t.Fatalf("Decode: %v", err)
+			}
+
+			if got, want := respData.Headers["x-fastly-test-case"], testHeader; got != want {
+				t.Errorf("Header[x-fastly-test-case] = %q, want %q", got, want)
+			}
+
+			var teWant, clWant string
+			if tc.chunked {
+				teWant = "chunked"
+			} else if tc.size > 0 {
+				clWant = strconv.Itoa(tc.size)
+			}
+			if got, want := respData.Headers["transfer-encoding"], teWant; got != want {
+				t.Errorf("Header[transfer-encoding] = %q, want %q", got, want)
+			}
+			if got, want := respData.Headers["content-length"], clWant; got != want {
+				t.Errorf("Header[content-length] = %q, want %q", got, want)
+			}
+		})
 	}
 }

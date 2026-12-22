@@ -3,7 +3,9 @@
 package fsthttp
 
 import (
+	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -76,11 +78,24 @@ func (t *Transport) getBackend(host string) string {
 // original fsthttp.Request and fsthttp.Response can be extracted using
 // fsthttp.RequestFromContext and fsthttp.ResponseFromContext.
 func (t *Transport) RoundTrip(req *http.Request) (*http.Response, error) {
-	freq, err := NewRequest(req.Method, req.URL.String(), req.Body)
+	var body io.Reader
+	if req.Body != nil && req.Body != http.NoBody {
+		body = req.Body
+	}
+
+	freq, err := NewRequest(req.Method, req.URL.String(), body)
 	if err != nil {
 		return nil, err
 	}
 	freq.Header = Header(req.Header.Clone())
+
+	// http.NewRequest wraps the body, so Send can't see its size.
+	// Use the known length instead of chunked encoding.
+	if body != nil && req.ContentLength > 0 {
+		freq.Header.Del("Transfer-Encoding")
+		freq.Header.Set("Content-Length", strconv.FormatInt(req.ContentLength, 10))
+		freq.ManualFramingMode = true
+	}
 
 	if t.Request != nil {
 		if err := t.Request(freq); err != nil {
