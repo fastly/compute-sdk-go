@@ -14,7 +14,7 @@
 //
 // Cached items in this API consist of:
 //
-//   - A cache key: up to 4096 bytes of arbtirary data that identify a
+//   - A cache key: up to 4096 bytes of arbitrary data that identify a
 //     cached object.  The cache key may not uniquely identify an item;
 //     headers can be used to augment the key when multiple items are
 //     associated with the same key.
@@ -400,11 +400,11 @@ type WriteOptions struct {
 	// if the item is used as the body of an HTTP request or response.
 	Length uint64
 
-	// UserMetadata is abitrary user-provided metadata that will be
+	// UserMetadata is arbitrary user-provided metadata that will be
 	// associated with the cached object.
 	UserMetadata []byte
 
-	// SensitiveData indiciates whether to enable PCI/HIPAA-compliant
+	// SensitiveData indicates whether to enable PCI/HIPAA-compliant
 	// non-volatile caching.
 	//
 	// See the Fastly PCI-Compliant Caching and Delivery documentation

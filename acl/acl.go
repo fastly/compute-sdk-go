@@ -34,7 +34,7 @@ var (
 	ErrTooManyRequests = errors.New("acl: too many requests")
 
 	// ErrUnexpected indicates an unexpected error occurred.
-	ErrUnexpected = errors.New("acl: unexepected error")
+	ErrUnexpected = errors.New("acl: unexpected error")
 )
 
 // Handle is a handle for an ACL
@@ -83,7 +83,7 @@ func (h *Handle) Lookup(ip net.IP) (Response, error) {
 }
 
 func mapFastlyErr(err error) error {
-	// Is it a acl-specific error?
+	// Is it an acl-specific error?
 	if aclErr, ok := err.(fastly.ACLError); ok {
 		switch aclErr {
 		case fastly.ACLErrorUninitialized: // we really shouldn't be returning this

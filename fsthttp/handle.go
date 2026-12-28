@@ -52,7 +52,7 @@ func serve(h Handler, abireq *fastly.HTTPRequest, abibody *fastly.HTTPBody, sand
 	clientResponseWriter.Close()
 }
 
-// ServeManyOptions controls the exit conditions for ServeMany.  Note that Compute might terminate the request hander earlier.
+// ServeManyOptions controls the exit conditions for ServeMany.  Note that Compute might terminate the request handler earlier.
 type ServeManyOptions struct {
 	// NextTimeout is the amount of time to wait for the next request
 	NextTimeout time.Duration

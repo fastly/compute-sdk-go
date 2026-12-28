@@ -6,7 +6,7 @@ import (
 	"unsafe"
 )
 
-// Usize is an unsigned integer who's size is based on the system architecture.
+// Usize is an unsigned integer whose size is based on the system architecture.
 type Usize uint32
 
 // Char8 is an unsigned 8 bit integer.
