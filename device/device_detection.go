@@ -1,4 +1,4 @@
-// Package device provides device dection based on the User-Agent
+// Package device provides device detection based on the User-Agent
 // header.
 package device
 

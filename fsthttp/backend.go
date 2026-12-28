@@ -395,7 +395,7 @@ func (b *BackendOptions) HTTPKeepaliveTime(t time.Duration) *BackendOptions {
 }
 
 // TCPKeepaliveEnable sets whether or not to use TCP keepalives to try to
-// maintain the connetion to the backend.
+// maintain the connection to the backend.
 func (b *BackendOptions) TCPKeepaliveEnable(enable bool) *BackendOptions {
 	b.abiOpts.TCPKeepaliveEnable(enable)
 	return b

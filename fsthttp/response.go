@@ -451,7 +451,7 @@ var (
 	// ErrClosed is returned when attempting to write to a ResponseWriter whose network connection has been closed.
 	ErrClosed = errors.New("connection has been closed")
 
-	// ErrInvalidStatusCode is returned when attempting to write a resposne with an invalid HTTP status code.
+	// ErrInvalidStatusCode is returned when attempting to write a response with an invalid HTTP status code.
 	ErrInvalidStatusCode = errors.New("invalid HTTP status code")
 )
 

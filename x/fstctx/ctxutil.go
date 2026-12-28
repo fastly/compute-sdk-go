@@ -27,7 +27,7 @@ func WithDeadline(parent context.Context, d time.Time) (context.Context, context
 // Canceling before the timeout will not clean up the spawned goroutine
 // however the goroutine will become a no-op. It is possible for pauses in Wasm
 // execution to cause the timeout to be delayed. This should not be relied on
-// for applications where a precise timout is required.
+// for applications where a precise timeout is required.
 //
 // Canceling this context releases resources associated with it, so code should
 // call cancel as soon as the operations running in this Context complete:

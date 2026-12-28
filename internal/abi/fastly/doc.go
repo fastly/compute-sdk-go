@@ -3,7 +3,7 @@
 // Package fastly provides access to the Fastly Compute hostcall ABI.
 //
 // The TinyGo SDK is modeled in layers. Each layer has a single purpose. This
-// package is the lowest layer, and it's singular purpose is to adapt each
+// package is the lowest layer, and its singular purpose is to adapt each
 // Compute hostcall to a function which is basically idiomatic Go.
 //
 // In support of that purpose, the package defines a few types, e.g. HTTPBody,
