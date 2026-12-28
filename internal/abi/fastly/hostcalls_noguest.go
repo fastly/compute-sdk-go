@@ -392,15 +392,15 @@ func BackendGetBetweenBytesTimeout(name string) (time.Duration, error) {
 	return 0, fmt.Errorf("not implemented")
 }
 
-func BackendIsSSL(name string) (bool, error) {
+func BackendIsTLS(name string) (bool, error) {
 	return false, fmt.Errorf("not implemented")
 }
 
-func BackendGetSSLMinVersion(name string) (TLSVersion, error) {
+func BackendGetTLSMinVersion(name string) (TLSVersion, error) {
 	return 0, fmt.Errorf("not implemented")
 }
 
-func BackendGetSSLMaxVersion(name string) (TLSVersion, error) {
+func BackendGetTLSMaxVersion(name string) (TLSVersion, error) {
 	return 0, fmt.Errorf("not implemented")
 }
 

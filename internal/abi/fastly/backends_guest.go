@@ -330,22 +330,22 @@ func BackendGetBetweenBytesTimeout(name string) (time.Duration, error) {
 //
 //go:wasmimport fastly_backend is_ssl
 //go:noescape
-func fastlyBackendIsSSL(
+func fastlyBackendIsTLS(
 	nameData prim.Pointer[prim.U8], nameLen prim.Usize,
-	ssl prim.Pointer[prim.U32],
+	tls prim.Pointer[prim.U32],
 ) FastlyStatus
 
-func BackendIsSSL(name string) (bool, error) {
-	var ssl prim.U32
+func BackendIsTLS(name string) (bool, error) {
+	var tls prim.U32
 	nameBuffer := prim.NewReadBufferFromString(name).Wstring()
 
-	if err := fastlyBackendIsSSL(
+	if err := fastlyBackendIsTLS(
 		nameBuffer.Data, nameBuffer.Len,
-		prim.ToPointer(&ssl),
+		prim.ToPointer(&tls),
 	).toError(); err != nil {
 		return false, err
 	}
-	return ssl != 0, nil
+	return tls != 0, nil
 }
 
 // witx:
@@ -359,16 +359,16 @@ func BackendIsSSL(name string) (bool, error) {
 //
 //go:wasmimport fastly_backend get_ssl_min_version
 //go:noescape
-func fastlyBackendGetSSLMinVersion(
+func fastlyBackendGetTLSMinVersion(
 	nameData prim.Pointer[prim.U8], nameLen prim.Usize,
 	version prim.Pointer[prim.U32],
 ) FastlyStatus
 
-func BackendGetSSLMinVersion(name string) (TLSVersion, error) {
+func BackendGetTLSMinVersion(name string) (TLSVersion, error) {
 	var version prim.U32
 	nameBuffer := prim.NewReadBufferFromString(name).Wstring()
 
-	if err := fastlyBackendGetSSLMinVersion(
+	if err := fastlyBackendGetTLSMinVersion(
 		nameBuffer.Data, nameBuffer.Len,
 		prim.ToPointer(&version),
 	).toError(); err != nil {
@@ -388,16 +388,16 @@ func BackendGetSSLMinVersion(name string) (TLSVersion, error) {
 //
 //go:wasmimport fastly_backend get_ssl_max_version
 //go:noescape
-func fastlyBackendGetSSLMaxVersion(
+func fastlyBackendGetTLSMaxVersion(
 	nameData prim.Pointer[prim.U8], nameLen prim.Usize,
 	version prim.Pointer[prim.U32],
 ) FastlyStatus
 
-func BackendGetSSLMaxVersion(name string) (TLSVersion, error) {
+func BackendGetTLSMaxVersion(name string) (TLSVersion, error) {
 	var version prim.U32
 	nameBuffer := prim.NewReadBufferFromString(name).Wstring()
 
-	if err := fastlyBackendGetSSLMaxVersion(
+	if err := fastlyBackendGetTLSMaxVersion(
 		nameBuffer.Data, nameBuffer.Len,
 		prim.ToPointer(&version),
 	).toError(); err != nil {
