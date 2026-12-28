@@ -76,9 +76,9 @@ type Backend struct {
 	connectTimeout      time.Duration
 	firstByteTimeout    time.Duration
 	betweenBytesTimeout time.Duration
-	isSSL               bool
-	sslMinVersion       TLSVersion
-	sslMaxVersion       TLSVersion
+	isTLS               bool
+	tlsMinVersion       TLSVersion
+	tlsMaxVersion       TLSVersion
 }
 
 func BackendFromName(name string) (*Backend, error) {
@@ -147,27 +147,27 @@ func (b *Backend) populateConfig() error {
 		return err
 	}
 
-	b.isSSL, err = fastly.BackendIsSSL(b.name)
+	b.isTLS, err = fastly.BackendIsTLS(b.name)
 	if err := ignoreNoneError(err); err != nil {
 		return err
 	}
 
-	if b.isSSL {
-		// SSL version calls also return FastlyStatusUnsupported under
+	if b.isTLS {
+		// TLS version calls also return FastlyStatusUnsupported under
 		// Viceroy.
 
 		var v fastly.TLSVersion
-		v, err = fastly.BackendGetSSLMaxVersion(b.name)
+		v, err = fastly.BackendGetTLSMaxVersion(b.name)
 		if err := ignoreUnsupportedError(ignoreNoneError(err)); err != nil {
 			return err
 		}
-		b.sslMaxVersion = TLSVersion(v)
+		b.tlsMaxVersion = TLSVersion(v)
 
-		v, err = fastly.BackendGetSSLMinVersion(b.name)
+		v, err = fastly.BackendGetTLSMinVersion(b.name)
 		if err := ignoreUnsupportedError(ignoreNoneError(err)); err != nil {
 			return err
 		}
-		b.sslMinVersion = TLSVersion(v)
+		b.tlsMinVersion = TLSVersion(v)
 	}
 
 	return nil
@@ -213,17 +213,29 @@ func (b *Backend) BetweenBytesTimeout() time.Duration {
 	return b.betweenBytesTimeout
 }
 
-func (b *Backend) IsSSL() bool {
-	return b.isSSL
+// IsTLS reports whether the backend uses TLS.
+func (b *Backend) IsTLS() bool {
+	return b.isTLS
 }
 
-func (b *Backend) SSLMaxVersion() TLSVersion {
-	return b.sslMaxVersion
+// Deprecated: use IsTLS.
+func (b *Backend) IsSSL() bool { return b.IsTLS() }
+
+// TLSMaxVersion returns the maximum TLS version allowed by the backend.
+func (b *Backend) TLSMaxVersion() TLSVersion {
+	return b.tlsMaxVersion
 }
 
-func (b *Backend) SSLMinVersion() TLSVersion {
-	return b.sslMinVersion
+// Deprecated: use TLSMaxVersion.
+func (b *Backend) SSLMaxVersion() TLSVersion { return b.TLSMaxVersion() }
+
+// TLSMinVersion returns the minimum TLS version allowed by the backend.
+func (b *Backend) TLSMinVersion() TLSVersion {
+	return b.tlsMinVersion
 }
+
+// Deprecated: use TLSMinVersion.
+func (b *Backend) SSLMinVersion() TLSVersion { return b.TLSMinVersion() }
 
 func NewBackendOptions() *BackendOptions {
 	return &BackendOptions{}
@@ -277,7 +289,7 @@ func (b *BackendOptions) BetweenBytesTimeout(t time.Duration) *BackendOptions {
 	return b
 }
 
-// UseSSL sets whether or not to require TLS for connections to this backend.
+// UseTLS sets whether or not to require TLS for connections to this backend.
 //
 // When using TLS, Fastly checks the validity of the backend's certificate, and fails the connection if the certificate is invalid.
 // This check is not optional: an invalid certificate will cause the backend connection to fail (but read on).
@@ -287,29 +299,38 @@ func (b *BackendOptions) BetweenBytesTimeout(t time.Duration) *BackendOptions {
 //
 // By default, certificate validity uses a set of public certificate authorities.
 // You can specify an alternative CA using [BackendOptions.CACert].
-func (b *BackendOptions) UseSSL(v bool) *BackendOptions {
-	b.abiOpts.UseSSL(v)
+func (b *BackendOptions) UseTLS(v bool) *BackendOptions {
+	b.abiOpts.UseTLS(v)
 	return b
 }
 
-// SSLMinVersion sets the minimum allowed TLS version on SSL connections to this backend.
-// Setting this will enable SSL for the connection as a side effect.
-func (b *BackendOptions) SSLMinVersion(min TLSVersion) *BackendOptions {
-	b.abiOpts.UseSSL(true)
-	b.abiOpts.SSLMinVersion(fastly.TLSVersion(min))
+// Deprecated: use UseTLS.
+func (b *BackendOptions) UseSSL(v bool) *BackendOptions { return b.UseTLS(v) }
+
+// TLSMinVersion sets the minimum allowed TLS version on connections to this backend.
+// Setting this will enable TLS for the connection as a side effect.
+func (b *BackendOptions) TLSMinVersion(min TLSVersion) *BackendOptions {
+	b.abiOpts.UseTLS(true)
+	b.abiOpts.TLSMinVersion(fastly.TLSVersion(min))
 	return b
 }
 
-// SSLMaxVersion sets the maximum allowed TLS version on SSL connections to this backend.
-// Setting this will enable SSL for the connection as a side effect.
-func (b *BackendOptions) SSLMaxVersion(max TLSVersion) *BackendOptions {
-	b.abiOpts.UseSSL(true)
-	b.abiOpts.SSLMaxVersion(fastly.TLSVersion(max))
+// Deprecated: use TLSMinVersion.
+func (b *BackendOptions) SSLMinVersion(min TLSVersion) *BackendOptions { return b.TLSMinVersion(min) }
+
+// TLSMaxVersion sets the maximum allowed TLS version on connections to this backend.
+// Setting this will enable TLS for the connection as a side effect.
+func (b *BackendOptions) TLSMaxVersion(max TLSVersion) *BackendOptions {
+	b.abiOpts.UseTLS(true)
+	b.abiOpts.TLSMaxVersion(fastly.TLSVersion(max))
 	return b
 }
+
+// Deprecated: use TLSMaxVersion.
+func (b *BackendOptions) SSLMaxVersion(max TLSVersion) *BackendOptions { return b.TLSMaxVersion(max) }
 
 // CertHostname sets the hostname that the server certificate should declare.
-// Setting this will enable SSL for the connection as a side effect.
+// Setting this will enable TLS for the connection as a side effect.
 //
 // If CertHostname is not provided (default), the server certificate's hostname can have any value.
 func (b *BackendOptions) CertHostname(host string) *BackendOptions {
@@ -317,13 +338,13 @@ func (b *BackendOptions) CertHostname(host string) *BackendOptions {
 		b.err = append(b.err, &backendValidationError{"CertHostname", "field cannot be blank"})
 		return b
 	}
-	b.abiOpts.UseSSL(true)
+	b.abiOpts.UseTLS(true)
 	b.abiOpts.CertHostname(host)
 	return b
 }
 
 // CACert sets the CA certificate to use when checking the validity of the backend.
-// Setting this will enable SSL for the connection as a side effect.
+// Setting this will enable TLS for the connection as a side effect.
 //
 // If CACert is not provided (default), the backend's certificate is validated using a set of public root CAs.
 func (b *BackendOptions) CACert(cert string) *BackendOptions {
@@ -331,43 +352,43 @@ func (b *BackendOptions) CACert(cert string) *BackendOptions {
 		b.err = append(b.err, &backendValidationError{"CACert", "field cannot be blank"})
 		return b
 	}
-	b.abiOpts.UseSSL(true)
+	b.abiOpts.UseTLS(true)
 	b.abiOpts.CACert(cert)
 	return b
 }
 
 // Ciphers sets the list of OpenSSL ciphers to support for connections to this origin.
-// Setting this will enable SSL for the connection as a side effect.
+// Setting this will enable TLS for the connection as a side effect.
 func (b *BackendOptions) Ciphers(ciphers string) *BackendOptions {
 	if ciphers == "" {
 		b.err = append(b.err, &backendValidationError{"Ciphers", "field cannot be blank"})
 		return b
 	}
-	b.abiOpts.UseSSL(true)
+	b.abiOpts.UseTLS(true)
 	b.abiOpts.Ciphers(ciphers)
 	return b
 }
 
 // SNIHostname sets the SNI hostname to use on connections to this backend.
-// Setting this will enable SSL for the connection as a side effect.
+// Setting this will enable TLS for the connection as a side effect.
 func (b *BackendOptions) SNIHostname(host string) *BackendOptions {
 	if host == "" {
 		b.err = append(b.err, &backendValidationError{"SNIHostname", "field cannot be blank"})
 		return b
 	}
-	b.abiOpts.UseSSL(true)
+	b.abiOpts.UseTLS(true)
 	b.abiOpts.SNIHostname(host)
 	return b
 }
 
-// ClientCertificate sets the client certificate to be provided to the server as part of the SSL handshake.
-// Setting this will enable SSL for the connection as a side effect.
+// ClientCertificate sets the client certificate to be provided to the server as part of the TLS handshake.
+// Setting this will enable TLS for the connection as a side effect.
 func (b *BackendOptions) ClientCertificate(certificate string, key secretstore.Secret) *BackendOptions {
 	if certificate == "" {
 		b.err = append(b.err, &backendValidationError{"ClientCertificate", "field cannot be blank"})
 		return b
 	}
-	b.abiOpts.UseSSL(true)
+	b.abiOpts.UseTLS(true)
 	b.abiOpts.ClientCert(certificate, key.Handle())
 	return b
 }

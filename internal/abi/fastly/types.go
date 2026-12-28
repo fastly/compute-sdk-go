@@ -1272,9 +1272,9 @@ const (
 	backendConfigOptionsMaskConnectTimeout      backendConfigOptionsMask = 1 << 2  // $connect_timeout
 	backendConfigOptionsMaskFirstByteTimeout    backendConfigOptionsMask = 1 << 3  // $first_byte_timeout
 	backendConfigOptionsMaskBetweenBytesTimeout backendConfigOptionsMask = 1 << 4  // $between_bytes_timeout
-	backendConfigOptionsMaskUseSSL              backendConfigOptionsMask = 1 << 5  // $use_ssl
-	backendConfigOptionsMaskSSLMinVersion       backendConfigOptionsMask = 1 << 6  // $ssl_min_version
-	backendConfigOptionsMaskSSLMaxVersion       backendConfigOptionsMask = 1 << 7  // $ssl_max_version
+	backendConfigOptionsMaskUseTLS              backendConfigOptionsMask = 1 << 5  // $use_ssl
+	backendConfigOptionsMaskTLSMinVersion       backendConfigOptionsMask = 1 << 6  // $ssl_min_version
+	backendConfigOptionsMaskTLSMaxVersion       backendConfigOptionsMask = 1 << 7  // $ssl_max_version
 	backendConfigOptionsMaskCertHostname        backendConfigOptionsMask = 1 << 8  // $cert_hostname
 	backendConfigOptionsMaskCACert              backendConfigOptionsMask = 1 << 9  // $ca_cert
 	backendConfigOptionsMaskCiphers             backendConfigOptionsMask = 1 << 10 // $ciphers
@@ -1323,8 +1323,8 @@ type backendConfigOptions struct {
 	connectTimeoutMs         prim.U32
 	firstByteTimeout         prim.U32
 	betweenBytesTimeout      prim.U32
-	sslMinVersion            TLSVersion
-	sslMaxVersion            TLSVersion
+	tlsMinVersion            TLSVersion
+	tlsMaxVersion            TLSVersion
 	certHostnamePtr          prim.Pointer[prim.Char8]
 	certHostnameLen          prim.U32
 	caCertPtr                prim.Pointer[prim.Char8]
@@ -1421,22 +1421,22 @@ func (b *BackendConfigOptions) BetweenBytesTimeout(t time.Duration) {
 	b.opts.betweenBytesTimeout = prim.U32(t.Milliseconds())
 }
 
-func (b *BackendConfigOptions) UseSSL(v bool) {
+func (b *BackendConfigOptions) UseTLS(v bool) {
 	if v {
-		b.mask |= backendConfigOptionsMaskUseSSL
+		b.mask |= backendConfigOptionsMaskUseTLS
 	} else {
-		b.mask &^= backendConfigOptionsMaskUseSSL
+		b.mask &^= backendConfigOptionsMaskUseTLS
 	}
 }
 
-func (b *BackendConfigOptions) SSLMinVersion(v TLSVersion) {
-	b.mask |= backendConfigOptionsMaskSSLMinVersion
-	b.opts.sslMinVersion = v
+func (b *BackendConfigOptions) TLSMinVersion(v TLSVersion) {
+	b.mask |= backendConfigOptionsMaskTLSMinVersion
+	b.opts.tlsMinVersion = v
 }
 
-func (b *BackendConfigOptions) SSLMaxVersion(v TLSVersion) {
-	b.mask |= backendConfigOptionsMaskSSLMaxVersion
-	b.opts.sslMaxVersion = v
+func (b *BackendConfigOptions) TLSMaxVersion(v TLSVersion) {
+	b.mask |= backendConfigOptionsMaskTLSMaxVersion
+	b.opts.tlsMaxVersion = v
 }
 
 func (b *BackendConfigOptions) CertHostname(certHostname string) {
@@ -2434,14 +2434,14 @@ func (s *ShieldingBackendOptions) BetweenBytesTimeout(t time.Duration) {
 type ShieldInfo struct {
 	me        bool
 	target    string
-	sslTarget string
+	tlsTarget string
 }
 
 func (s *ShieldInfo) RunningOn() bool { return s.me }
 
 func (s *ShieldInfo) Target() string { return s.target }
 
-func (s *ShieldInfo) SSLTarget() string { return s.sslTarget }
+func (s *ShieldInfo) TLSTarget() string { return s.tlsTarget }
 
 // witx:
 //

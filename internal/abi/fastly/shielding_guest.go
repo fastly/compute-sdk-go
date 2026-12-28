@@ -68,7 +68,7 @@ func ShieldingShieldInfo(name string) (*ShieldInfo, error) {
 		}
 
 		info.target = string(vals[0])
-		info.sslTarget = string(vals[1])
+		info.tlsTarget = string(vals[1])
 	}
 
 	return &info, nil

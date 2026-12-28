@@ -17,7 +17,7 @@ func TestDynamicBackend(t *testing.T) {
 	b, err := fsthttp.RegisterDynamicBackend(
 		"dynamic",
 		"compute-sdk-test-backend.edgecompute.app",
-		fsthttp.NewBackendOptions().UseSSL(true),
+		fsthttp.NewBackendOptions().UseTLS(true),
 	)
 	if err != nil {
 		t.Fatalf("RegisterDynamicBackend: %v", err)
@@ -27,8 +27,8 @@ func TestDynamicBackend(t *testing.T) {
 		t.Errorf("IsDynamic() = false, want true")
 	}
 
-	if !b.IsSSL() {
-		t.Errorf("IsSSL() = false, want true")
+	if !b.IsTLS() {
+		t.Errorf("IsTLS() = false, want true")
 	}
 
 	health, err := b.Health()
